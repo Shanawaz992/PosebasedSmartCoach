@@ -1118,10 +1118,107 @@ button.top-auth-link {
   letter-spacing: .7px;
 }
 
+.pose-feedback-content {
+  min-width: 0;
+  flex: 1;
+}
+
+.pose-feedback-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.pose-score-value {
+  color: #f0f3eb;
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.pose-score-value small {
+  margin-left: 2px;
+  color: #a7adba;
+  font-size: 9px;
+  font-weight: 500;
+}
+
+.pose-score-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+  margin-top: 8px;
+}
+
+.pose-score-metric {
+  min-width: 0;
+}
+
+.pose-score-metric > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 3px;
+  color: #d3d7de;
+  font-size: 8px;
+}
+
+.pose-score-metric > div span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pose-score-metric b {
+  color: #f0f3eb;
+  font-size: 9px;
+}
+
+.pose-score-track {
+  display: block;
+  height: 3px;
+  margin-top: 4px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: #ffffff28;
+}
+
+.pose-score-track > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent-color);
+  transition: width .18s ease-out;
+}
+
 .pose-feedback p {
   margin: 4px 0 0;
   font-size: 10px;
   line-height: 1.45;
+}
+
+.pose-feedback .pose-confidence {
+  display: block;
+  margin-top: 6px;
+  color: #c8ced8;
+  font-size: 8px;
+}
+
+.pose-feedback .pose-confidence.low {
+  color: #f2bf6e;
+}
+
+.pose-feedback .pose-confidence.high {
+  color: var(--accent-color);
+}
+
+.pose-feedback .pose-score-note {
+  display: block;
+  margin-top: 3px;
+  color: #a7adba;
+  font-size: 7px;
 }
 
 .pose-feedback small {

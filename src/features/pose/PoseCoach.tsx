@@ -1,6 +1,6 @@
 import type { NormalizedLandmark, PoseLandmarker as PoseLandmarkerTask } from '@mediapipe/tasks-vision'
 import { useEffect, useRef, useState, type RefObject } from 'react'
-import { getFormCue } from './poseAnalysis'
+import { analyzePose, type PoseAnalysis, type PoseSample } from './poseAnalysis'
 
 type PoseConnection = { start: number; end: number }
 
@@ -69,13 +69,20 @@ function drawPose(
 export default function PoseCoach({ videoRef, exercise }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const exerciseRef = useRef(exercise)
-  const lastCueRef = useRef('')
+  const lastSampleRef = useRef<PoseSample | null>(null)
   const [modelState, setModelState] = useState<ModelState>('loading')
-  const [feedback, setFeedback] = useState('Loading the on-device pose model…')
+  const [analysis, setAnalysis] = useState<PoseAnalysis>({
+    cue: 'Loading the on-device pose model…',
+    supported: false,
+    confidence: null,
+    scores: null,
+    sample: null,
+  })
   const [errorMessage, setErrorMessage] = useState('')
 
   useEffect(() => {
     exerciseRef.current = exercise
+    lastSampleRef.current = null
   }, [exercise])
 
   useEffect(() => {
@@ -126,17 +133,18 @@ export default function PoseCoach({ videoRef, exercise }: Props) {
               const result = landmarker.detectForVideo(video, now)
               const landmarks = result.landmarks[0]
               drawPose(canvas, video, landmarks, PoseLandmarker.POSE_CONNECTIONS)
-              const cue = landmarks
-                ? getFormCue(exerciseRef.current, landmarks)
-                : 'Step back so your full body is visible.'
-              if (cue !== lastCueRef.current) {
-                lastCueRef.current = cue
-                setFeedback(cue)
-              }
+              const nextAnalysis = analyzePose(
+                exerciseRef.current,
+                landmarks ?? [],
+                now,
+                lastSampleRef.current,
+                video.videoWidth / video.videoHeight,
+              )
+              lastSampleRef.current = nextAnalysis.sample
+              setAnalysis(nextAnalysis)
             } catch (error) {
               setModelState('error')
               setErrorMessage(error instanceof Error ? error.message : 'Pose detection stopped unexpectedly.')
-              setFeedback('Pose detection is unavailable.')
               return
             }
           }
@@ -147,7 +155,6 @@ export default function PoseCoach({ videoRef, exercise }: Props) {
         if (!active) return
         setModelState('error')
         setErrorMessage(error instanceof Error ? error.message : 'The pose model could not be loaded.')
-        setFeedback('Pose detection is unavailable.')
       }
     }
 
@@ -166,9 +173,40 @@ export default function PoseCoach({ videoRef, exercise }: Props) {
       <canvas ref={canvasRef} className="pose-canvas" aria-hidden="true" />
       <div className={`pose-feedback ${modelState === 'error' ? 'is-error' : ''}`}>
         <span className={`pose-status-dot ${modelState}`} />
-        <div>
-          <strong>{modelState === 'loading' ? 'LOADING POSE COACH' : modelState === 'error' ? 'POSE COACH UNAVAILABLE' : 'ON-DEVICE POSE COACH'}</strong>
-          <p>{feedback}</p>
+        <div className="pose-feedback-content">
+          <div className="pose-feedback-heading">
+            <strong>{modelState === 'loading' ? 'LOADING POSE COACH' : modelState === 'error' ? 'POSE COACH UNAVAILABLE' : analysis.supported ? 'LIVE BIOMECHANICS SCORE' : 'ON-DEVICE POSE COACH'}</strong>
+            {modelState === 'ready' && analysis.supported && (
+              <span className="pose-score-value">
+                {analysis.scores?.overall ?? '—'}<small>/100</small>
+              </span>
+            )}
+          </div>
+          {modelState === 'ready' && analysis.supported && (
+            <>
+              <div className="pose-score-metrics" aria-label="Biomechanics score breakdown">
+                {[
+                  ['Alignment', analysis.scores?.alignment],
+                  ['Range of motion', analysis.scores?.rangeOfMotion],
+                  ['Movement control', analysis.scores?.control],
+                ].map(([label, value]) => (
+                  <div className="pose-score-metric" key={label}>
+                    <div><span>{label}</span><b>{value ?? '—'}</b></div>
+                    <span className="pose-score-track">
+                      <span style={{ width: `${value ?? 0}%` }} />
+                    </span>
+                  </div>
+                ))}
+              </div>
+              <p>{analysis.cue}</p>
+              <span className={`pose-confidence ${analysis.scores?.confidenceLevel.toLowerCase() ?? 'low'}`}>
+                Landmark visibility {analysis.confidence ?? 0}% · {analysis.scores?.confidenceLevel ?? 'Low'}
+              </span>
+              <small className="pose-score-note">On-device 2D estimate; not a medical assessment.</small>
+            </>
+          )}
+          {modelState === 'ready' && !analysis.supported && <p>{analysis.cue}</p>}
+          {modelState === 'loading' && <p>{analysis.cue}</p>}
           {modelState === 'error' && <small>{errorMessage}</small>}
         </div>
       </div>

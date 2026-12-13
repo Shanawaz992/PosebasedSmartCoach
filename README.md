@@ -17,7 +17,7 @@ This project uses the Vite browser client, not Next.js server helpers or middlew
 
 Supabase Auth handles passwords; this app does not store raw passwords. Videos are uploaded privately under `training-videos/<user-id>/<generated-file-name>`, while their exercise, file details, and storage path are saved in the `training_videos` table.
 
-Live camera and uploaded-video practice use MediaPipe Pose Landmarker in the browser to draw pose landmarks and provide simple exercise cues for squats, push-ups, and lunges. Frames stay on the device during pose analysis; the analyzer does not send them to an LLM. Uploaded clips may still be saved privately to the account as described above. The pose model and MediaPipe runtime are served from `public/pose`.
+Live camera and uploaded-video practice use MediaPipe Pose Landmarker in the browser to draw pose landmarks and provide exercise cues. Squats, push-ups, and lunges also receive a live 0–100 biomechanics estimate weighted across alignment (40%), range of motion (35%), and movement control (25%), with landmark-visibility confidence shown separately. Other activities show general cues without a numeric score. Scores use 2D pose landmarks and are estimates, not medical assessments or a substitute for in-person coaching. Frames stay on the device during pose analysis; the analyzer does not send them to an LLM. Uploaded clips may still be saved privately to the account as described above. The pose model and MediaPipe runtime are served from `public/pose`.
 
 The **Settings** page lets each browser choose a system, dark, or light theme, an accent color, and standard or larger text. These preferences are saved in that browser's local storage and are not synced to the user's account.
 
